@@ -122,7 +122,8 @@ neo_trials_main <- neo_trials_lidar |>
                        comments),
     comments = if_else(nest_id == "TP02B5_2026",
                        str_c(comments, "Audiomoth noise from paired TP02B11 box.", sep = " "),
-                       comments)) |>
+                       comments),
+    trial_type = as.factor(trial_type)) |> # For later analyses and graphing 
   relocate(c(LA50_am_dB, am_rec_hrs), .after = slm_noise_at_trial)
   
 

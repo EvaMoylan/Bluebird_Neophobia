@@ -1,6 +1,6 @@
 ################################################################################
 # Step 5: Data Analysis
-# Date edited: 11/24/26
+# Date edited: 11/30/26
 # Objective: Data exploration and modeling
 # Author: Eva Moylan
 ################################################################################
@@ -148,35 +148,35 @@ final_webl_nc <- final_webl |>
 # Nested random effects structure simplified for all models due to consistently low variance across sites and section groups. Year retained to include annual fluctuation in resources and habitat conditions.
 
 # Fit a simple model with purely hypothesis variables using trial type (control vs. stimulus)
-type_mod <- coxme(Surv(first_feed_latency_min, feed_status) ~ scale(LAeq_slm_dB)*scale(light_level_lux) + trial_type*scale(LAeq_slm_dB) + trial_type*scale(light_level_lux) + (1 | year/nest_id), data = final_webl)
-summary(type_mod)
+type_mod_w <- coxme(Surv(first_feed_latency_min, feed_status) ~ scale(LAeq_slm_dB)*scale(light_level_lux) + trial_type*scale(LAeq_slm_dB) + trial_type*scale(light_level_lux) + (1 | year/nest_id), data = final_webl)
+summary(type_mod_w)
 
 # Fit a simple model with purely hypothesis variables using object type (control vs. pink beads vs green ball)
-obj_mod <- coxme(Surv(first_feed_latency_min, feed_status) ~ scale(LAeq_slm_dB)*scale(light_level_lux) + stimulus_object*scale(LAeq_slm_dB) + stimulus_object*scale(light_level_lux) + (1 | year/nest_id), data = final_webl)
-summary(obj_mod) 
+obj_mod_w <- coxme(Surv(first_feed_latency_min, feed_status) ~ scale(LAeq_slm_dB)*scale(light_level_lux) + stimulus_object*scale(LAeq_slm_dB) + stimulus_object*scale(light_level_lux) + (1 | year/nest_id), data = final_webl)
+summary(obj_mod_w) 
   
 # Rank trial models
-model.sel(type_mod, obj_mod, rank = "AICc") # Trial type strongly out performs object, support for decision to combine them 
+model.sel(type_mod_w, obj_mod_w, rank = "AICc") # Trial type strongly out performs object, support for decision to combine them 
 
 ################ Exploration of ecologically relevant covariates ###############
 # With sample size of 69 events, three two-way interactions and nested random effects, can't safely include top ideal variables that likely influence provisioning rate. 
 # Can likely including 1 without over-fitting, so which variable accounts for most variance in this dataset
 
 # Sex of adult that provisioned (unknown for censored trials so fit using uncensored dataset)
-sex_mod <- coxme(Surv(first_feed_latency_min, feed_status) ~ scale(LAeq_slm_dB)*scale(light_level_lux) + trial_type*scale(LAeq_slm_dB) + trial_type*scale(light_level_lux) + first_feed_sex + (1 | year/nest_id), data = final_webl_nc)
-summary(sex_mod) # Sex has extremely weak effect on provisioning latency
+sex_mod_w <- coxme(Surv(first_feed_latency_min, feed_status) ~ scale(LAeq_slm_dB)*scale(light_level_lux) + trial_type*scale(LAeq_slm_dB) + trial_type*scale(light_level_lux) + first_feed_sex + (1 | year/nest_id), data = final_webl_nc)
+summary(sex_mod_w) # Sex has extremely weak effect on provisioning latency
 
 # Clutch size
-chx_mod <- coxme(Surv(first_feed_latency_min, feed_status) ~ scale(LAeq_slm_dB)*scale(light_level_lux) + trial_type*scale(LAeq_slm_dB) + trial_type*scale(light_level_lux) + scale(chick_number) + (1 | year/nest_id), data = final_webl)
-summary(chx_mod) # Strong
+chx_mod_w <- coxme(Surv(first_feed_latency_min, feed_status) ~ scale(LAeq_slm_dB)*scale(light_level_lux) + trial_type*scale(LAeq_slm_dB) + trial_type*scale(light_level_lux) + scale(chick_number) + (1 | year/nest_id), data = final_webl)
+summary(chx_mod_w) # Strong
 
 # Nest age
-age_mod <- coxme(Surv(first_feed_latency_min, feed_status) ~ scale(LAeq_slm_dB)*scale(light_level_lux) + trial_type*scale(LAeq_slm_dB) + trial_type*scale(light_level_lux) + scale(nest_age) + (1 | year/nest_id), data = final_webl)
-summary(age_mod) # Very weak
+age_mod_w <- coxme(Surv(first_feed_latency_min, feed_status) ~ scale(LAeq_slm_dB)*scale(light_level_lux) + trial_type*scale(LAeq_slm_dB) + trial_type*scale(light_level_lux) + scale(nest_age) + (1 | year/nest_id), data = final_webl)
+summary(age_mod_w) # Very weak
 
 # Our hide distance from the nest
-hide_mod <- coxme(Surv(first_feed_latency_min, feed_status) ~ scale(LAeq_slm_dB)*scale(light_level_lux) + trial_type*scale(LAeq_slm_dB) + trial_type*scale(light_level_lux) + scale(hide_distance_m) + scale(chick_number) + (1 | year/nest_id), data = final_webl)
-summary(hide_mod) # Moderately weak
+hide_mod_w <- coxme(Surv(first_feed_latency_min, feed_status) ~ scale(LAeq_slm_dB)*scale(light_level_lux) + trial_type*scale(LAeq_slm_dB) + trial_type*scale(light_level_lux) + scale(hide_distance_m) + scale(chick_number) + (1 | year/nest_id), data = final_webl)
+summary(hide_mod_w) # Moderately weak
 
 ####################### Primary Cox mixed effects models #######################
 
@@ -265,62 +265,78 @@ final_webl_nc |>
   group_by(trial_type) |>
   summarise(light_count = sum(light_level_lux != 0, na.rm = TRUE)) # removes some light trials but doesn't change sample sizes much. Some high light levels are censored though, so coule be skewing relationship
 
-####################### Visualize primary model results ########################
+################################################################################
+########################## Mountain Bluebird Modeling ##########################
+############################## (exploratory only) ##############################
+################################################################################
 
-# Noise*trial plot #
+# How many total MOBL trials of each are there in the whole dataset (2024-2026)?
+final_mobl |> 
+  filter(!is.na(trial_start_time_hms)) |> # Remove trials that never started
+  count(stimulus_object,
+        feed_censored = feed_status == 0) # Sample: 17 Control (2 cens.), 12 Green Ball (2 cens.), 9 Pink Beads (4 cens.)
 
-# Removing censored data didn't impact magnitude of hazard ratios or effects for noise*trial_type
-# So, fit a glmmTMB on uncensored data just for visualizing linear predictions for this interaction
-glmm_webl_LTP <- glmmTMB(first_feed_latency_min ~ scale(LAeq_slm_dB)*scale(light_level_lux) + trial_type*scale(LAeq_slm_dB) + trial_type*scale(light_level_lux) + scale(chick_number) + (1 | year/nest_id), REML = FALSE, data = final_webl_nc)
-summary(glmm_webl_LTP)
-plot(simulateResiduals(glmm_webl_LTP))
+# Filter a non-censored data set (8 censored trials, which is a lot)
+final_mobl_nc <- final_mobl |>
+  mutate(trial_type = as.factor(trial_type)) |>
+  filter(feed_status != 0)
 
-# Predict response
-noisetrial_predict <- predict_response(glmm_webl_LTP, terms = c("LAeq_slm_dB","trial_type"))
-plot(noisetrial_predict, show_data = TRUE)
+####################### Trial categorization exploration #######################
 
-# Clutch size plot # 
+# Follow same process as WEBL to confirm using trial type
 
-# Look at raw clutch size data 
-ggplot(final_webl_nc, aes(x = chick_number, y = first_feed_latency_min, color = trial_type)) +
-  geom_point(alpha = 0.4) +
-  geom_smooth(method = "lm", se = TRUE) # Raw control and stimulus slopes are nearly identical
+# Fit a simple model with purely hypothesis variables using trial type (control vs. stimulus)
+type_mod_m <- coxme(Surv(first_feed_latency_min, feed_status) ~ scale(LAeq_slm_dB)*scale(light_level_lux) + trial_type*scale(LAeq_slm_dB) + trial_type*scale(light_level_lux) + (1 | year/nest_id), data = final_mobl)
+summary(type_mod_m)
 
-# Predict response
-clutch_predict <- predict_response(glmm_webl_LTP, terms =  c("chick_number","trial_type"))
-plot(clutch_predict, show_data = TRUE)
+# Fit a simple model with purely hypothesis variables using object type (control vs. pink beads vs green ball)
+obj_mod_m <- coxme(Surv(first_feed_latency_min, feed_status) ~ scale(LAeq_slm_dB)*scale(light_level_lux) + stimulus_object*scale(LAeq_slm_dB) + stimulus_object*scale(light_level_lux) + (1 | year/nest_id), data = final_mobl)
+summary(obj_mod_m) 
 
-### Forest plot using coxme ###
+# Rank trial models
+model.sel(type_mod_m, obj_mod_m, rank = "AICc") # Trial type strongly out performs object, support for decision to combine them 
 
-# Survival plotting functions don't support coxme so extract values from coxme output
-webl1_output <- data.frame(
-  variable = names(fixef(webl_LTP_1)),
-  estimate = fixef(webl_LTP_1),
-  se = sqrt(diag(as.matrix(vcov(webl_LTP_1))))) |>
-  mutate(HR = exp(estimate),
-         conf.low95 = exp(estimate - 1.96 * se),
-         conf.high95 = exp(estimate + 1.96 * se))
+##################### Cox mixed effects hypothesis models ######################
 
-# Reformat names
-webl1_output <- webl1_output |>
-  mutate(variable = as.character(variable),
-         variable = case_when(variable == "scale(LAeq_slm_dB)" ~ "Noise Level (LAeq)",
-                       variable == "scale(light_level_lux)" ~ "Light Level (lux)",
-                       variable == "trial_typeStimulus" ~ "Novel Object Trial",
-                       variable == "scale(chick_number)" ~ "Clutch Size",
-                       variable == "scale(LAeq_slm_dB):scale(light_level_lux)" ~ "Noise Level (LAeq) : Light Level (lux)",
-                       variable == "scale(LAeq_slm_dB):trial_typeStimulus" ~ "Noise Level (LAeq) : Novel Object Trial",
-                       variable == "scale(light_level_lux):trial_typeStimulus" ~ "Light Level (lux) : Novel Object Trial",
-                       .default = variable))
+# Because of low sample size (30 events), fit three separate hypotheses
+# 1 - Investment model - trial type, chick number, chick age
+# 2 - Presence model - trial type, hide distance
+# 3 - Noise pollution model - trial type*noise
+# 4 - Light pollution model - trial type*light
 
-# Plot hazard ratios
-ggplot(webl1_output, aes(x = HR, y = reorder(variable, HR), color = reorder(variable, HR))) +
-  geom_vline(xintercept = 1, linetype = "dashed", color = "darkgray") +
-  geom_errorbar(aes(xmin = conf.low95, xmax = conf.high95), width = 0.3) +
-  geom_point(size = 3) +
-  scale_color_viridis_d() +
-  scale_x_log10(breaks = seq(0.5,4.5, by = 0.5)) + # HR are not additive, so plot on log10 scale
-  labs(x = "Hazard Ratio (Log-scale)",
-       y = "Predictor") +
-  guides(color = "none") +
-  theme_classic()
+# MODEL 1 - Nest investment
+mobl_LTP_1 <- coxme(Surv(first_feed_latency_min, feed_status) ~ trial_type + scale(nest_age) + scale(chick_number) + (1 | year/nest_id), data = final_mobl)
+summary(mobl_LTP_1) 
+
+# MODEL 2 - Human presence
+mobl_LTP_2 <- coxme(Surv(first_feed_latency_min, feed_status) ~ trial_type + scale(hide_distance_m) + (1 | year/nest_id), data = final_mobl)
+summary(mobl_LTP_2)
+
+# MODEL 3 - Noise
+mobl_LTP_3 <- coxme(Surv(first_feed_latency_min, feed_status) ~ trial_type*scale(LAeq_slm_dB) + (1 | year/nest_id), data = final_mobl)
+summary(mobl_LTP_3)
+
+# MODEL 4 - Light
+mobl_LTP_4 <- coxme(Surv(first_feed_latency_min, feed_status) ~ trial_type*scale(light_level_lux) + (1 | year/nest_id), data = final_mobl)
+summary(mobl_LTP_4)
+
+# RANK MODELS
+model.sel(mobl_LTP_1, mobl_LTP_3, mobl_LTP_4, rank = "AICc") # hide distance drops trials...
+
+#             df  logLik  AICc delta weight
+# mobl_LTP_1   4 -82.541 176.9  0.00  0.422
+# mobl_LTP_3   4 -83.008 177.4  0.53  0.324
+# mobl_LTP_4   4 -83.047 177.9  1.02  0.254
+
+# All competitive, but no strong effects are present in any MOBL models
+
+####################### General species difference model #######################
+
+spp_mod <- coxme(Surv(first_feed_latency_min, feed_status) ~ trial_type*species + (1 | year/section/site/nest_id), data = final_neo)
+summary(spp_mod) # No strong variation in latency to provision between species
+
+################################################################################
+################################ Repeatability #################################
+################################################################################
+
+# Repeatability analysis (WEBL only?)
