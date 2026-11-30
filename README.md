@@ -2,7 +2,6 @@
 
 ## Description
 
----------------------
 ## Folder and File Directory
 
 **Data Folder** 
@@ -10,7 +9,6 @@
 
 **R Scripts Folder** 
 
-*Main steps scripts - include final repo*
 - **Step1_xxx.R** - *...*
 - **Step2_xxx.R** - *...*
 
@@ -18,5 +16,4 @@
 
 **Figures Folder** 
 
----------------------
 ## Citations
