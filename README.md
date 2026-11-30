@@ -1,6 +1,4 @@
-# "Effects of sensory pollution on neophobia in bluebirds"
-**GitHub Repository README**
-
+# README For "Effects of sensory pollution on neophobia in bluebirds"
 ---------------------
 ## Description
 
