@@ -57,6 +57,37 @@ hist(log(final_neo$first_approach_latency_min + 1)) # Normal
 hist(final_neo$diff_approach_prov_min) # Right-skew, primarily 0s - coxme models can handle this better than glmm
 hist(log(final_neo$diff_approach_prov_min + 1)) # Still right-skew but slightly less dramatic
 
+final_neo |> 
+  pivot_longer(cols = c(bird1_bands, bird2_bands),
+               names_to = "bird_number",
+               values_to = "bands",
+               values_drop_na = TRUE) |>
+  group_by(species) |>
+  summarize(n_distinct(bands))
+# 31 webl, 10 mobl
+
+# Were there banded individuals that were sampled across multiple years? And, were they in the same box?
+final_neo |>
+  pivot_longer(cols = c(bird1_bands, bird2_bands),
+               names_to = "bird_number",
+               values_to = "bands",
+               values_drop_na = TRUE) |>
+  filter(bands != "UB") |>
+  group_by(bands, species) |>
+  summarize(years_sampled = paste(sort(unique(year)), collapse = ", "), 
+            box_sampled = paste(sort(unique(nest_box)), collapse = ", "),
+            .groups = "drop") |>
+  print(n = Inf, width = Inf)
+  
+# Overall 5 sampled multiple times between two years, none nested in exact same box:
+# WEBL GS-BB sampled 2025, 2026 (three different boxes, 2 same site, 1 adjacent site)
+# WEBL KB-OS sampled 2024, 2026 (2 different boxes, same site)
+# WEBL OS-RR sampled 2025, 2026 (2 different boxes, same site)
+# WEBL OS-WR sampled 2025, 2026 (3 different boxes, 2 same site, 1 adjacent site)
+# WEBL WB-OS sampled 2025, 2026 (2 different boxes, sites in different clusters)
+# So, of 31 banded WEBLs, only 16% were re-sampled and none nested in the same box. However, one was re-sampled in the same year at a different box. Look into this
+# Of 10 banded MOBLs, none were re-sampled
+
 ### WEBL data distributions ###
 
 # Latency to feed (LTF)
@@ -265,9 +296,15 @@ final_webl_nc |>
   group_by(trial_type) |>
   summarise(light_count = sum(light_level_lux != 0, na.rm = TRUE)) # removes some light trials but doesn't change sample sizes much. Some high light levels are censored though, so coule be skewing relationship
 
+############################ Repeatability Analysis ############################
+
+# High vs low noise
+# High vs low noise
+# Individual bands?
+
 ################################################################################
 ########################## Mountain Bluebird Modeling ##########################
-############################## (exploratory only) ##############################
+####################### (don't include - insufficient n) #######################
 ################################################################################
 
 # How many total MOBL trials of each are there in the whole dataset (2024-2026)?
@@ -334,9 +371,3 @@ model.sel(mobl_LTP_1, mobl_LTP_3, mobl_LTP_4, rank = "AICc") # hide distance dro
 
 spp_mod <- coxme(Surv(first_feed_latency_min, feed_status) ~ trial_type*species + (1 | year/section/site/nest_id), data = final_neo)
 summary(spp_mod) # No strong variation in latency to provision between species
-
-################################################################################
-################################ Repeatability #################################
-################################################################################
-
-# Repeatability analysis (WEBL only?)
