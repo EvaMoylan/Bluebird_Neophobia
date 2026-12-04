@@ -1,7 +1,7 @@
 ################################################################################
 # Bluebird Neophobia Project Figures
 # Date edited: 11/27/26
-# Objective: Primary and supplementary figures for Moylan et al. 
+# Objective: 
 # Author: Eva Moylan
 ################################################################################
 # Biology Letters = 3 figures + 3 tables
