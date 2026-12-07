@@ -15,7 +15,7 @@ library(patchwork)
 # Load main dataframe
 final_neo <- read_rds(here("Outputs","Main_BBNeophobia.rds"))
 
-final_webl <- final_neo |>
+final_webl_nf <- final_neo |>
   filter(species == "WEBL",
          trial_status != "failed") # Keep only trials used in the analysis
 
@@ -24,11 +24,13 @@ green_p <- c("#ACD891", "#55B55F", "#178052", "#004533")
 blue_p <- c("#92D4B9","#52A5AB","#22567A","#0C274A")
 blue_p_1 <- c("#B4C6D4","#68869E","#284969","#0E2B4D")
 
+############################## N + L Gradient Plot #############################
+
 # Set seed to keep jitter placement
-set.seed(122)
+set.seed(132)
 
 # Plot individual trial noise and light conditions by trial type
-noiselight_plot <- ggplot(final_webl, aes(x = LAeq_slm_dB,
+noiselight_plot <- ggplot(final_webl_nf, aes(x = LAeq_slm_dB,
                                           y = light_level_lux,
                                           shape = trial_type,
                                           color = as.numeric(scale(LAeq_slm_dB) + scale(light_level_lux)),
@@ -40,7 +42,7 @@ noiselight_plot <- ggplot(final_webl, aes(x = LAeq_slm_dB,
   scale_shape_manual(name = NULL,
                      values = c(21, 24),
                      labels = c("Control" = "Control trial",
-                                  "Stimulus" = "Novel object trial")) +
+                                "Stimulus" = "Novel object trial")) +
   scale_color_gradientn(colors = blue_p,
                         guide = NULL) +
   scale_fill_gradientn(colors = alpha(blue_p, 0.6),
@@ -58,9 +60,7 @@ noiselight_plot <- ggplot(final_webl, aes(x = LAeq_slm_dB,
         legend.title = element_blank(),
         panel.border = element_rect(color = "black", 
                                     fill = NA, 
-                                    linewidth = 1), 
-        panel.grid.major = element_blank(),
-        panel.grid.minor = element_blank(), 
+                                    linewidth = 1),
         axis.line = element_line(color = "black"),
         axis.text.x = element_text(color = "black", 
                                    size = 14), 
@@ -73,8 +73,10 @@ noiselight_plot <- ggplot(final_webl, aes(x = LAeq_slm_dB,
         text = element_text(family = "Arial"))
 noiselight_plot
 
+############################## N + L Density Plots #############################
+
 # Plot noise density using same color palette
-noise_density <- ggplot(final_webl, aes(x = LAeq_slm_dB,
+noise_density <- ggplot(final_webl_nf, aes(x = LAeq_slm_dB,
                                         fill = after_stat(x))) +
   geom_density(color = NA) +
   scale_fill_gradientn(colors = blue_p,
@@ -82,7 +84,7 @@ noise_density <- ggplot(final_webl, aes(x = LAeq_slm_dB,
   theme_void()
 
 # Plot light density using same color palette
-light_density <- ggplot(final_webl, aes(x = light_level_lux,
+light_density <- ggplot(final_webl_nf, aes(x = light_level_lux,
                                         fill = after_stat(x))) +
   geom_density(color = NA, fill = grid::linearGradient(colours = blue_p, # To keep correct gradient when axis is flipped, manually assign this
                                                        x1 = 0, x2 = 0,
@@ -90,10 +92,15 @@ light_density <- ggplot(final_webl, aes(x = light_level_lux,
   theme_void() +
   coord_flip() # Flip axes
 
+################################### Figure 2 ###################################
+
 # Now put all three together with density plots on opposite axes
-full_gradient_plot <- noise_density + plot_spacer() + noiselight_plot + light_density +
+figure_2 <- noise_density + plot_spacer() + noiselight_plot + light_density +
   plot_layout(ncol = 2, 
               nrow = 2, 
               widths = c(4, 1), 
               heights = c(1, 4))
-full_gradient_plot
+figure_2
+
+# Save plot
+#ggsave(figure_2, filename = here("Figures","Fig2_NLGradient.pdf"), width = 8.5, height = 7.5, unit = "in", device = cairo_pdf)
